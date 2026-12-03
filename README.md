@@ -66,4 +66,4 @@ reuse that build. Besides emsdk it needs only `curl` and `make`, and it stops if
 
 `EXTRACT_SAMPLES="/a.cbz:/b.cbr" node --test test/` also verifies real archives.
 
-`dist/` is not committed. It is built locally and shipped in the npm package.
+`dist/` is not committed. It is built locally and shipped in the npm package. `npm publish` first checks that `dist/` is complete and was built with zlib and bzip2 (`scripts/check-dist.mjs`), then runs the tests.
