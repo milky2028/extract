@@ -73,7 +73,9 @@ set +e
   # otherwise configure silently disables deflate (this is what broke 0.19.x).
   embuilder build zlib bzip2
 
+  # -Oz: optimized for size. Measured no slower than the default -O2 extracting zip and RAR.
   emconfigure ./configure \
+    CFLAGS=-Oz \
     --prefix="$prefix" \
     --enable-static --disable-shared \
     --disable-bsdtar --disable-bsdcpio --disable-bsdcat --disable-bsdunzip \

@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Builds dist/ from src/js-driven-api.cpp. Needs Emscripten 7.0.0 on PATH; the first run also
+# Builds dist/ from src/extract.cpp. Needs Emscripten 7.0.0 on PATH; the first run also
 # downloads and builds libarchive (scripts/build-libarchive.sh).
 set -euo pipefail
 cd "$(dirname "$0")"
 
 libarchive="$(scripts/build-libarchive.sh)"
 
-export PATH="$PWD/node_modules/.bin:$PATH" # tsc for --emit-tsd
+export PATH="$PWD/node_modules/.bin:$PATH" # tsc, used by --emit-tsd
 rm -rf dist && mkdir dist
 
 common=(
-  src/js-driven-api.cpp
+  src/extract.cpp
   -std=c++20
   -I"$libarchive/include"
   -L"$libarchive/lib"
@@ -20,18 +20,19 @@ common=(
   -lembind
   -sEXPORT_ES6
   -sALLOW_MEMORY_GROWTH
-  -sEXPORTED_FUNCTIONS=_malloc,_free
-  -sEXPORTED_RUNTIME_METHODS=HEAPU8
+  -sSTACK_SIZE=1MB
+  -sFILESYSTEM=0 # libarchive reads through JS callbacks; no Emscripten FS
+  -fno-exceptions
   --pre-js src/locateFile.js
 )
 
-# Browser build: runs in a dedicated worker.
+# Browser build: runs in a dedicated worker; the source's read() uses FileReaderSync.
 browser=(-sENVIRONMENT=worker --emit-tsd extract.d.ts)
 
-em++ "${common[@]}" "${browser[@]}" -Oz -o dist/extract.js
+em++ "${common[@]}" "${browser[@]}" -Oz -flto -o dist/extract.js
 em++ "${common[@]}" "${browser[@]}" -O0 -g -sASSERTIONS=2 -o dist/extract.debug.js
 
-# Node build.
-em++ "${common[@]}" -sENVIRONMENT=node -Oz -o dist/extract.node.js
+# Node build: same API, the source's read() uses fs.readSync. Used by the test suite.
+em++ "${common[@]}" -sENVIRONMENT=node -Oz -flto -o dist/extract.node.js
 
 ls -la dist
