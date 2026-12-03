@@ -4,7 +4,7 @@
             "name": "Mac",
             "includePath": [
                 "${workspaceFolder}/**",
-                "/Users/tgross/Documents/GitHub/libarchive/dist/include",
+                "${workspaceFolder}/.cache/libarchive/include",
                 "/Users/tgross/Documents/GitHub/emsdk/upstream/emscripten/system/include"
             ],
             "defines": [],

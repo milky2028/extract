@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Builds dist/ from src/js-driven-api.cpp.
-#
-#   LIBARCHIVE_PREFIX=/path/to/libarchive-dist ./compile
-#
-# LIBARCHIVE_PREFIX is where a libarchive built for Emscripten was installed.
+# Builds dist/ from src/js-driven-api.cpp. Needs Emscripten 7.0.0 on PATH; the first run also
+# downloads and builds libarchive (scripts/build-libarchive.sh).
 set -euo pipefail
+cd "$(dirname "$0")"
 
-: "${LIBARCHIVE_PREFIX:?set LIBARCHIVE_PREFIX to a libarchive built for Emscripten}"
+libarchive="$(scripts/build-libarchive.sh)"
 
 export PATH="$PWD/node_modules/.bin:$PATH" # tsc for --emit-tsd
 rm -rf dist && mkdir dist
@@ -14,8 +12,8 @@ rm -rf dist && mkdir dist
 common=(
   src/js-driven-api.cpp
   -std=c++20
-  -I"$LIBARCHIVE_PREFIX/include"
-  -L"$LIBARCHIVE_PREFIX/lib"
+  -I"$libarchive/include"
+  -L"$libarchive/lib"
   -larchive
   -sUSE_ZLIB=1
   -sUSE_BZIP2=1
