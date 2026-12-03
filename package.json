@@ -24,8 +24,9 @@
   ],
   "scripts": {
     "test": "node --test test/",
+    "test:asan": "scripts/test-asan.sh",
     "prepack": "node scripts/check-dist.mjs",
-    "prepublishOnly": "node --test test/"
+    "prepublishOnly": "node --test test/ && npm run test:asan"
   },
   "author": "Tyler Gross",
   "license": "MIT",

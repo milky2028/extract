@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Downloads, verifies and builds a static libarchive for Emscripten, with zlib and bzip2.
 #
-#   scripts/build-libarchive.sh   # prints the install prefix, .cache/libarchive
+#   scripts/build-libarchive.sh        # prints the install prefix, .cache/libarchive
+#   scripts/build-libarchive.sh asan   # AddressSanitizer build, .cache/libarchive-asan
 #
-# ./compile and scripts/test-asan.sh run this. It builds once and again only when this
-# script changes (version, checksum or configure flags). Needs Emscripten 7.0.0 on PATH,
-# curl and make. The release tarball ships a generated configure, so no autotools.
+# ./compile runs the first, scripts/test-asan.sh the second. Each builds once and again only
+# when this script changes (version, checksum or configure flags). Needs Emscripten 7.0.0 on
+# PATH, curl and make. The release tarball ships a generated configure, so no autotools.
 set -euo pipefail
 
 EMSCRIPTEN_VERSION=7.0.0
@@ -17,7 +18,14 @@ LIBARCHIVE_SHA256=a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cache="$root/.cache"
-prefix="$cache/libarchive"
+variant="${1:-release}"
+case "$variant" in
+  # Optimized for size. Measured no slower than the default -O2 extracting zip and RAR.
+  release) prefix="$cache/libarchive" cflags="-Oz" ;;
+  # Instrumented, so the ASan test run also checks libarchive's own reads and writes.
+  asan) prefix="$cache/libarchive-asan" cflags="-O1 -g -fsanitize=address" ;;
+  *) echo "usage: $0 [asan]" >&2; exit 2 ;;
+esac
 
 sha256() {
   if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1
@@ -32,7 +40,7 @@ EOF
   exit 1
 fi
 
-key="$(sha256 "${BASH_SOURCE[0]}")"
+key="$(sha256 "${BASH_SOURCE[0]}") $variant"
 if [[ "$(cat "$prefix/.build-key" 2>/dev/null)" == "$key" ]]; then
   echo "$prefix"
   exit 0
@@ -53,7 +61,7 @@ if [[ ! -f "$tarball" || "$(sha256 "$tarball")" != "$LIBARCHIVE_SHA256" ]]; then
   mv "$tarball.part" "$tarball"
 fi
 
-build="$cache/libarchive-build"
+build="$cache/libarchive-build-$variant"
 rm -rf "$build" "$prefix"
 mkdir -p "$build"
 tar -xf "$tarball" -C "$build" --strip-components=1
@@ -73,9 +81,8 @@ set +e
   # otherwise configure silently disables deflate (this is what broke 0.19.x).
   embuilder build zlib bzip2
 
-  # -Oz: optimized for size. Measured no slower than the default -O2 extracting zip and RAR.
   emconfigure ./configure \
-    CFLAGS=-Oz \
+    CFLAGS="$cflags" \
     --prefix="$prefix" \
     --enable-static --disable-shared \
     --disable-bsdtar --disable-bsdcpio --disable-bsdcat --disable-bsdunzip \

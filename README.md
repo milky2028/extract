@@ -65,5 +65,6 @@ The first `./compile` downloads libarchive 3.8.11, checks it against the SHA-256
 reuse that build. Besides emsdk it needs only `curl` and `make`, and it stops if `emcc` isn't 7.0.0.
 
 `EXTRACT_SAMPLES="/a.cbz:/b.cbr" node --test test/` also verifies real archives.
+`npm run test:asan` runs the suite against an AddressSanitizer build of extract and libarchive (libarchive's is built once into `.cache/libarchive-asan`).
 
-`dist/` is not committed. It is built locally and shipped in the npm package. `npm publish` first checks that `dist/` is complete and was built with zlib and bzip2 (`scripts/check-dist.mjs`), then runs the tests.
+`dist/` is not committed. It is built locally and shipped in the npm package. `npm publish` runs the tests, then the AddressSanitizer run, then checks that `dist/` is complete and was built with zlib and bzip2 (`scripts/check-dist.mjs`).
