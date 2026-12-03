@@ -1,10 +1,10 @@
 {
   "name": "extract-zip-rar",
-  "version": "0.19.3",
+  "version": "0.19.4",
   "description": "Utility using libarchive to extract .zip and .rar archives.",
   "type": "module",
   "main": "./dist/extract.js",
-  "types": "./dist/extract.d.js",
+  "types": "./dist/extract.d.ts",
   "exports": {
     ".": {
       "import": "./dist/extract.js"
@@ -15,7 +15,7 @@
     "dist"
   ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/"
   },
   "author": "Tyler Gross",
   "license": "MIT",
